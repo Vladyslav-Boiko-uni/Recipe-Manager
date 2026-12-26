@@ -30,4 +30,19 @@ app.MapGet("/api/status", () =>
     });
 });
 
+// Ziskanie vsetkych receptov z databazy
+app.MapGet("/api/recipes", async (RecipeDbContext dbContext) =>
+{
+    var recipes = await dbContext.Recipes.ToListAsync();
+
+    return Results.Ok(recipes);
+});
+
+// Ziskanie vsetkych kategorii z databazy
+app.MapGet("/api/categories", async (RecipeDbContext dbContext) =>
+{
+    var categories = await dbContext.Categories.ToListAsync();
+    return Results.Ok(categories);
+});
+
 app.Run();
