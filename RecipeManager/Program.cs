@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RecipeManager.Data;
+using RecipeManager.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +44,23 @@ app.MapGet("/api/categories", async (RecipeDbContext dbContext) =>
 {
     var categories = await dbContext.Categories.ToListAsync();
     return Results.Ok(categories);
+});
+
+// Vytvorenie novej kategorie
+app.MapPost("/api/categories", async (
+    Category category,
+    RecipeDbContext dbContext) =>
+{
+    if (string.IsNullOrWhiteSpace(category.Name))
+    {
+        return Results.BadRequest("Nazov kategorie je povinny.");
+    }
+
+    dbContext.Categories.Add(category);
+
+    await dbContext.SaveChangesAsync();
+
+    return Results.Created("/api/categories", category);
 });
 
 app.Run();
