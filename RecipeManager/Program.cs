@@ -46,6 +46,21 @@ app.MapGet("/api/categories", async (RecipeDbContext dbContext) =>
     return Results.Ok(categories);
 });
 
+// Ziskanie kategorie podla ID
+app.MapGet("/api/categories/{id:int}", async (
+    int id,
+    RecipeDbContext dbContext) =>
+{
+    var category = await dbContext.Categories.FindAsync(id);
+
+    if (category == null)
+    {
+        return Results.NotFound("Kategoria neexistuje.");
+    }
+
+    return Results.Ok(category);
+});
+
 // Vytvorenie novej kategorie
 app.MapPost("/api/categories", async (
     Category category,
@@ -60,7 +75,7 @@ app.MapPost("/api/categories", async (
 
     await dbContext.SaveChangesAsync();
 
-    return Results.Created("/api/categories", category);
+    return Results.Created($"/api/categories/{category.Id}", category);
 });
 
 app.Run();
