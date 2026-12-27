@@ -1,10 +1,14 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using RecipeManager.Data;
+using RecipeManager.Interfaces;
+using RecipeManager.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<RecipeDbContext>(options =>
     options.UseSqlite("Data Source=RecipeManager.db"));
+
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
