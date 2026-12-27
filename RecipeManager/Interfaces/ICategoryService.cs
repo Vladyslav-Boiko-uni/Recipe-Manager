@@ -1,12 +1,12 @@
-using RecipeManager.Models;
+using RecipeManager.DTOs.Categories;
 
 namespace RecipeManager.Interfaces;
 
 public interface ICategoryService
 {
-    Task<List<Category>> GetCategoriesAsync();
+    Task<List<CategoryDto>> GetCategoriesAsync();
 
-    Task<Category?> GetCategoryByIdAsync(int id);
+    Task<CategoryDto?> GetCategoryByIdAsync(int id);
 
-    Task<Category> CreateCategoryAsync(Category category);
+    Task<CategoryDto> CreateCategoryAsync(CreateCategoryDto dto);
 }

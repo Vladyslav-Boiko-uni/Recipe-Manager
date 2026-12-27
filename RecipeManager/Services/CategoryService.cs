@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeManager.Data;
 using RecipeManager.Interfaces;
-using RecipeManager.Models;
+using RecipeManager.DTOs.Categories;
+using RecipeManager.Mappers;
 
 namespace RecipeManager.Services;
 
@@ -14,25 +15,38 @@ public class CategoryService : ICategoryService
         _dbContext = dbContext;
     }
 
-   
-    public async Task<List<Category>> GetCategoriesAsync()
+    public async Task<List<CategoryDto>> GetCategoriesAsync()
     {
-        return await _dbContext.Categories.ToListAsync();
+        var categories = await _dbContext.Categories.ToListAsync();
+
+        var categoryDtos = categories
+            .Select(CategoryMapper.ToDto)
+            .ToList();
+
+        return categoryDtos;
     }
 
-   
-    public async Task<Category?> GetCategoryByIdAsync(int id)
+    public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
     {
-        return await _dbContext.Categories.FindAsync(id);
+        var category = await _dbContext.Categories.FindAsync(id);
+
+        if (category == null)
+        {
+            return null;
+        }
+
+        return CategoryMapper.ToDto(category);
     }
 
-    
-    public async Task<Category> CreateCategoryAsync(Category category)
+    public async Task<CategoryDto> CreateCategoryAsync(
+        CreateCategoryDto dto)
     {
+        var category = CategoryMapper.ToModel(dto);
+
         _dbContext.Categories.Add(category);
 
         await _dbContext.SaveChangesAsync();
 
-        return category;
+        return CategoryMapper.ToDto(category);
     }
 }

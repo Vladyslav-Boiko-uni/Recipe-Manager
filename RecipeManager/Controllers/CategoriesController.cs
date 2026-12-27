@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using RecipeManager.Models;
 using RecipeManager.Interfaces;
+using RecipeManager.DTOs.Categories;
 
 namespace RecipeManager.Controllers;
 
@@ -37,14 +37,15 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateCategory(Category category)
+    public async Task<IActionResult> CreateCategory(
+        CreateCategoryDto dto)
     {
-        if (string.IsNullOrWhiteSpace(category.Name))
+        if (string.IsNullOrWhiteSpace(dto.Name))
         {
             return BadRequest("Nazov kategorie je povinny.");
         }
 
-        var createdCategory = await _categoryService.CreateCategoryAsync(category);
+        var createdCategory = await _categoryService.CreateCategoryAsync(dto);
 
         return Created(
             $"/api/categories/{createdCategory.Id}",
