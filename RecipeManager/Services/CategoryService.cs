@@ -49,4 +49,21 @@ public class CategoryService : ICategoryService
 
         return CategoryMapper.ToDto(category);
     }
+    
+    public async Task<CategoryDto?> UpdateCategoryAsync(
+        int id, UpdateCategoryDto dto)
+    {
+        var category = await _dbContext.Categories.FindAsync(id);
+
+        if (category == null)
+        {
+            return null;
+        }
+
+        CategoryMapper.UpdateModel(category, dto);
+
+        await _dbContext.SaveChangesAsync();
+
+        return CategoryMapper.ToDto(category);
+    }
 }

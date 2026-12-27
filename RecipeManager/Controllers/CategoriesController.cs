@@ -51,4 +51,23 @@ public class CategoriesController : ControllerBase
             $"/api/categories/{createdCategory.Id}",
             createdCategory);
     }
+    
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateCategory(
+        int id, UpdateCategoryDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name))
+        {
+            return BadRequest("Nazov kategorie je povinny.");
+        }
+
+        var category = await _categoryService.UpdateCategoryAsync(id, dto);
+
+        if (category == null)
+        {
+            return NotFound("Kategoria neexistuje.");
+        }
+
+        return Ok(category);
+    }
 }

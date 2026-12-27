@@ -23,4 +23,11 @@ public static class CategoryMapper
             Description = dto.Description
         };
     }
+    
+    public static void UpdateModel(
+        Category category, UpdateCategoryDto dto)
+    {
+        category.Name = dto.Name;
+        category.Description = dto.Description;
+    }
 }
