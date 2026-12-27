@@ -3,6 +3,7 @@ using RecipeManager.Data;
 using RecipeManager.Interfaces;
 using RecipeManager.DTOs.Categories;
 using RecipeManager.Mappers;
+using RecipeManager.Enums;
 
 namespace RecipeManager.Services;
 
@@ -65,5 +66,29 @@ public class CategoryService : ICategoryService
         await _dbContext.SaveChangesAsync();
 
         return CategoryMapper.ToDto(category);
+    }
+    
+    public async Task<DeleteCategoryResult> DeleteCategoryAsync(int id)
+    {
+        var category = await _dbContext.Categories.FindAsync(id);
+
+        if (category == null)
+        {
+            return DeleteCategoryResult.NotFound;
+        }
+
+        var hasRecipes = await _dbContext.Recipes
+            .AnyAsync(r => r.CategoryId == id);
+
+        if (hasRecipes)
+        {
+            return DeleteCategoryResult.HasRecipes;
+        }
+
+        _dbContext.Categories.Remove(category);
+
+        await _dbContext.SaveChangesAsync();
+
+        return DeleteCategoryResult.Deleted;
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RecipeManager.Interfaces;
 using RecipeManager.DTOs.Categories;
+using RecipeManager.Enums;
 
 namespace RecipeManager.Controllers;
 
@@ -69,5 +70,19 @@ public class CategoriesController : ControllerBase
         }
 
         return Ok(category);
+    }
+    
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteCategory(int id)
+    {
+        var result = await _categoryService.DeleteCategoryAsync(id);
+
+        return result switch
+        {
+            DeleteCategoryResult.Deleted => NoContent(),
+            DeleteCategoryResult.NotFound => NotFound("Kategoria neexistuje."),
+            DeleteCategoryResult.HasRecipes => Conflict("Kategoria obsahuje recepty."),
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
     }
 }

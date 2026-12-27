@@ -28,5 +28,11 @@ public class RecipeDbContext : DbContext
         modelBuilder.Entity<RecipeIngredient>()
             .Property(ri => ri.Quantity)
             .HasPrecision(10, 2);
+
+        modelBuilder.Entity<Recipe>()
+            .HasOne(r => r.Category)
+            .WithMany(c => c.Recipes)
+            .HasForeignKey(r => r.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
