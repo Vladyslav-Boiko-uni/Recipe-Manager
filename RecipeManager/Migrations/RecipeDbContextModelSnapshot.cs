@@ -123,7 +123,7 @@ namespace RecipeManager.Migrations
                     b.HasOne("RecipeManager.Models.Ingredient", "Ingredient")
                         .WithMany("RecipeIngredients")
                         .HasForeignKey("IngredientId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("RecipeManager.Models.Recipe", "Recipe")

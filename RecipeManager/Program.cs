@@ -9,6 +9,7 @@ builder.Services.AddDbContext<RecipeDbContext>(options =>
     options.UseSqlite("Data Source=RecipeManager.db"));
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IIngredientService, IngredientService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
