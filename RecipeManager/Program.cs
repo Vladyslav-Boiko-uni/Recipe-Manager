@@ -10,6 +10,7 @@ builder.Services.AddDbContext<RecipeDbContext>(options =>
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IIngredientService, IngredientService>();
+builder.Services.AddScoped<IRecipeService, RecipeService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

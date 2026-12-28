@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RecipeManager.Data;
+using RecipeManager.DTOs.Recipes;
+using RecipeManager.Interfaces;
+using RecipeManager.Enums;
 
 namespace RecipeManager.Controllers;
 
@@ -8,18 +9,97 @@ namespace RecipeManager.Controllers;
 [Route("api/recipes")]
 public class RecipesController : ControllerBase
 {
-    private readonly RecipeDbContext _dbContext;
+    private readonly IRecipeService _recipeService;
 
-    public RecipesController(RecipeDbContext dbContext)
+    public RecipesController(IRecipeService recipeService)
     {
-        _dbContext = dbContext;
+        _recipeService = recipeService;
     }
 
     [HttpGet]
     public async Task<IActionResult> GetRecipes()
     {
-        var recipes = await _dbContext.Recipes.ToListAsync();
+        var recipes = await _recipeService.GetRecipesAsync();
 
         return Ok(recipes);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetRecipeById(int id)
+    {
+        var recipe = await _recipeService.GetRecipeByIdAsync(id);
+
+        if (recipe == null)
+        {
+            return NotFound("Recept neexistuje.");
+        }
+
+        return Ok(recipe);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateRecipe(
+        CreateRecipeDto dto)
+    {
+        var result = await _recipeService.CreateRecipeAsync(dto);
+
+        return result.Status switch
+        {
+            RecipeWriteStatus.Success when result.Recipe != null =>
+                CreatedAtAction(
+                    nameof(GetRecipeById),
+                    new { id = result.Recipe.Id },
+                    result.Recipe),
+
+            RecipeWriteStatus.NotFound =>
+                NotFound(result.Message),
+
+            RecipeWriteStatus.CategoryNotFound or
+            RecipeWriteStatus.IngredientNotFound or
+            RecipeWriteStatus.InvalidQuantity or
+            RecipeWriteStatus.DuplicateIngredient or
+            RecipeWriteStatus.InvalidData =>
+                BadRequest(result.Message),
+
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateRecipe(
+        int id, UpdateRecipeDto dto)
+    {
+        var result = await _recipeService.UpdateRecipeAsync(id, dto);
+
+        return result.Status switch
+        {
+            RecipeWriteStatus.Success when result.Recipe != null =>
+                Ok(result.Recipe),
+
+            RecipeWriteStatus.NotFound =>
+                NotFound(result.Message),
+
+            RecipeWriteStatus.CategoryNotFound or
+            RecipeWriteStatus.IngredientNotFound or
+            RecipeWriteStatus.InvalidQuantity or
+            RecipeWriteStatus.DuplicateIngredient or
+            RecipeWriteStatus.InvalidData =>
+                BadRequest(result.Message),
+
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteRecipe(int id)
+    {
+        var deleted = await _recipeService.DeleteRecipeAsync(id);
+
+        if (!deleted)
+        {
+            return NotFound("Recept neexistuje.");
+        }
+
+        return NoContent();
     }
 }
