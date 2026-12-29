@@ -134,95 +134,16 @@ public class RecipeService : IRecipeService
     public async Task<RecipeWriteResult> CreateRecipeAsync(
         CreateRecipeDto dto)
     {
-        if (string.IsNullOrWhiteSpace(dto.Name))
+        var validationResult = await ValidateRecipeAsync(
+            dto.Name,
+            dto.PreparationTime,
+            dto.Servings,
+            dto.CategoryId,
+            dto.Ingredients);
+
+        if (validationResult != null)
         {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Nazov receptu je povinny."
-            };
-        }
-
-        if (dto.PreparationTime <= 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Cas pripravy musi byt vacsi ako 0."
-            };
-        }
-
-        if (dto.Servings <= 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Pocet porcii musi byt vacsi ako 0."
-            };
-        }
-
-        if (dto.Ingredients == null || dto.Ingredients.Count == 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Recept musi obsahovat aspon jednu ingredienciu."
-            };
-        }
-
-        if (dto.Ingredients.Any(i => i == null))
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Zoznam ingrediencii obsahuje neplatnu polozku."
-            };
-        }
-
-        var categoryExists = await _dbContext.Categories
-            .AnyAsync(c => c.Id == dto.CategoryId);
-
-        if (!categoryExists)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.CategoryNotFound,
-                Message = "Kategoria neexistuje."
-            };
-        }
-
-        if (dto.Ingredients.Any(i => i.Quantity <= 0))
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidQuantity,
-                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
-            };
-        }
-
-        var ingredientIds = dto.Ingredients
-            .Select(i => i.IngredientId)
-            .ToList();
-
-        if (ingredientIds.Count != ingredientIds.Distinct().Count())
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.DuplicateIngredient,
-                Message = "Recept nesmie obsahovat duplicitne ingrediencie."
-            };
-        }
-
-        var existingIngredientsCount = await _dbContext.Ingredients
-            .CountAsync(i => ingredientIds.Contains(i.Id));
-
-        if (existingIngredientsCount != ingredientIds.Count)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.IngredientNotFound,
-                Message = "Jedna alebo viac ingrediencii neexistuje."
-            };
+            return validationResult;
         }
 
         var recipe = RecipeMapper.ToModel(dto);
@@ -259,164 +180,89 @@ public class RecipeService : IRecipeService
     }
 
     public async Task<RecipeWriteResult> UpdateRecipeAsync(
-        int id, UpdateRecipeDto dto)
+    int id, UpdateRecipeDto dto)
     {
-        var recipe = await _dbContext.Recipes
-            .Include(r => r.RecipeIngredients)
-            .FirstOrDefaultAsync(r => r.Id == id);
+    var recipe = await _dbContext.Recipes
+        .Include(r => r.RecipeIngredients)
+        .FirstOrDefaultAsync(r => r.Id == id);
 
-        if (recipe == null)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.NotFound,
-                Message = "Recept neexistuje."
-            };
-        }
-
-        if (string.IsNullOrWhiteSpace(dto.Name))
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Nazov receptu je povinny."
-            };
-        }
-
-        if (dto.PreparationTime <= 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Cas pripravy musi byt vacsi ako 0."
-            };
-        }
-
-        if (dto.Servings <= 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Pocet porcii musi byt vacsi ako 0."
-            };
-        }
-
-        if (dto.Ingredients == null || dto.Ingredients.Count == 0)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Recept musi obsahovat aspon jednu ingredienciu."
-            };
-        }
-
-        if (dto.Ingredients.Any(i => i == null))
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidData,
-                Message = "Zoznam ingrediencii obsahuje neplatnu polozku."
-            };
-        }
-
-        var categoryExists = await _dbContext.Categories
-            .AnyAsync(c => c.Id == dto.CategoryId);
-
-        if (!categoryExists)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.CategoryNotFound,
-                Message = "Kategoria neexistuje."
-            };
-        }
-
-        if (dto.Ingredients.Any(i => i.Quantity <= 0))
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.InvalidQuantity,
-                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
-            };
-        }
-
-        var ingredientIds = dto.Ingredients
-            .Select(i => i.IngredientId)
-            .ToList();
-
-        if (ingredientIds.Count != ingredientIds.Distinct().Count())
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.DuplicateIngredient,
-                Message = "Recept nesmie obsahovat duplicitne ingrediencie."
-            };
-        }
-
-        var existingIngredientsCount = await _dbContext.Ingredients
-            .CountAsync(i => ingredientIds.Contains(i.Id));
-
-        if (existingIngredientsCount != ingredientIds.Count)
-        {
-            return new RecipeWriteResult
-            {
-                Status = RecipeWriteStatus.IngredientNotFound,
-                Message = "Jedna alebo viac ingrediencii neexistuje."
-            };
-        }
-
-        RecipeMapper.UpdateModel(recipe, dto);
-
-        var ingredientsToRemove = recipe.RecipeIngredients
-            .Where(ri => !ingredientIds.Contains(ri.IngredientId))
-            .ToList();
-
-        foreach (var ingredient in ingredientsToRemove)
-        {
-            recipe.RecipeIngredients.Remove(ingredient);
-            _dbContext.RecipeIngredients.Remove(ingredient);
-        }
-
-        foreach (var ingredient in dto.Ingredients)
-        {
-            var existingIngredient = recipe.RecipeIngredients
-                .FirstOrDefault(ri =>
-                    ri.IngredientId == ingredient.IngredientId);
-
-            if (existingIngredient != null)
-            {
-                existingIngredient.Quantity = ingredient.Quantity;
-            }
-            else
-            {
-                var recipeIngredient = new RecipeIngredient
-                {
-                    RecipeId = recipe.Id,
-                    IngredientId = ingredient.IngredientId,
-                    Quantity = ingredient.Quantity
-                };
-
-                recipe.RecipeIngredients.Add(recipeIngredient);
-            }
-        }
-
-        await _dbContext.SaveChangesAsync();
-
-        var updatedRecipe = await GetRecipeByIdAsync(recipe.Id);
-
-        if (updatedRecipe == null)
-        {
-            throw new InvalidOperationException(
-                "Aktualizovany recept sa nepodarilo nacitat.");
-        }
-
+    if (recipe == null)
+    {
         return new RecipeWriteResult
         {
-            Status = RecipeWriteStatus.Success,
-            Recipe = updatedRecipe,
-            Message = "Recept bol uspesne aktualizovany."
+            Status = RecipeWriteStatus.NotFound,
+            Message = "Recept neexistuje."
         };
     }
+
+    var validationResult = await ValidateRecipeAsync(
+        dto.Name,
+        dto.PreparationTime,
+        dto.Servings,
+        dto.CategoryId,
+        dto.Ingredients);
+
+    if (validationResult != null)
+    {
+        return validationResult;
+    }
+
+    var ingredientIds = dto.Ingredients
+        .Select(i => i.IngredientId)
+        .ToList();
+
+    RecipeMapper.UpdateModel(recipe, dto);
+
+    var ingredientsToRemove = recipe.RecipeIngredients
+        .Where(ri => !ingredientIds.Contains(ri.IngredientId))
+        .ToList();
+
+    foreach (var ingredient in ingredientsToRemove)
+    {
+        recipe.RecipeIngredients.Remove(ingredient);
+        _dbContext.RecipeIngredients.Remove(ingredient);
+    }
+
+    foreach (var ingredient in dto.Ingredients)
+    {
+        var existingIngredient = recipe.RecipeIngredients
+            .FirstOrDefault(ri =>
+                ri.IngredientId == ingredient.IngredientId);
+
+        if (existingIngredient != null)
+        {
+            existingIngredient.Quantity = ingredient.Quantity;
+        }
+        else
+        {
+            var recipeIngredient = new RecipeIngredient
+            {
+                RecipeId = recipe.Id,
+                IngredientId = ingredient.IngredientId,
+                Quantity = ingredient.Quantity
+            };
+
+            recipe.RecipeIngredients.Add(recipeIngredient);
+        }
+    }
+
+    await _dbContext.SaveChangesAsync();
+
+    var updatedRecipe = await GetRecipeByIdAsync(recipe.Id);
+
+    if (updatedRecipe == null)
+    {
+        throw new InvalidOperationException(
+            "Aktualizovany recept sa nepodarilo nacitat.");
+    }
+
+    return new RecipeWriteResult
+    {
+        Status = RecipeWriteStatus.Success,
+        Recipe = updatedRecipe,
+        Message = "Recept bol uspesne aktualizovany."
+    };
+}
 
     public async Task<bool> DeleteRecipeAsync(int id)
     {
@@ -433,4 +279,106 @@ public class RecipeService : IRecipeService
 
         return true;
     }
+    
+    private async Task<RecipeWriteResult?> ValidateRecipeAsync(
+    string name,
+    int preparationTime,
+    int servings,
+    int categoryId,
+    List<RecipeIngredientInputDto>? ingredients)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Nazov receptu je povinny."
+            };
+        }
+    
+        if (preparationTime <= 0)
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Cas pripravy musi byt vacsi ako 0."
+            };
+        }
+    
+        if (servings <= 0)
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Pocet porcii musi byt vacsi ako 0."
+            };
+        }
+    
+        if (ingredients == null || ingredients.Count == 0)
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Recept musi obsahovat aspon jednu ingredienciu."
+            };
+        }
+    
+        if (ingredients.Any(i => i == null))
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Zoznam ingrediencii obsahuje neplatnu polozku."
+            };
+        }
+    
+        var categoryExists = await _dbContext.Categories
+            .AnyAsync(c => c.Id == categoryId);
+    
+        if (!categoryExists)
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.CategoryNotFound,
+                Message = "Kategoria neexistuje."
+            };
+        }
+    
+        if (ingredients.Any(i => i.Quantity <= 0))
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.InvalidQuantity,
+                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
+            };
+        }
+    
+        var ingredientIds = ingredients
+            .Select(i => i.IngredientId)
+            .ToList();
+    
+        if (ingredientIds.Count != ingredientIds.Distinct().Count())
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.DuplicateIngredient,
+                Message = "Recept nesmie obsahovat duplicitne ingrediencie."
+            };
+        }
+    
+        var existingIngredientsCount = await _dbContext.Ingredients
+            .CountAsync(i => ingredientIds.Contains(i.Id));
+    
+        if (existingIngredientsCount != ingredientIds.Count)
+        {
+            return new RecipeWriteResult
+            {
+                Status = RecipeWriteStatus.IngredientNotFound,
+                Message = "Jedna alebo viac ingrediencii neexistuje."
+            };
+        }
+    
+        return null;
+    }
+    
 }
