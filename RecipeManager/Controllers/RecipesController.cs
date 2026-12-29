@@ -17,9 +17,10 @@ public class RecipesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetRecipes()
+    public async Task<IActionResult> GetRecipes(
+        [FromQuery] string? search = null)
     {
-        var recipes = await _recipeService.GetRecipesAsync();
+        var recipes = await _recipeService.GetRecipesAsync(search);
 
         return Ok(recipes);
     }

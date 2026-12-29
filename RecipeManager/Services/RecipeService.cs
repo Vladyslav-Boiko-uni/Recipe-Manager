@@ -18,19 +18,27 @@ public class RecipeService : IRecipeService
         _dbContext = dbContext;
     }
 
-    public async Task<List<RecipeDto>> GetRecipesAsync()
+    public async Task<List<RecipeDto>> GetRecipesAsync(
+        string? search = null)
     {
-        var recipes = await _dbContext.Recipes
+        var query = _dbContext.Recipes
             .Include(r => r.Category)
             .Include(r => r.RecipeIngredients)
             .ThenInclude(ri => ri.Ingredient)
-            .ToListAsync();
+            .AsQueryable();
 
-        var recipeDtos = recipes
-            .Select(RecipeMapper.ToDto)
-            .ToList();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim().ToLower();
 
-        return recipeDtos;
+            query = query.Where(r =>
+                r.Name.ToLower().Contains(search) ||
+                r.Description.ToLower().Contains(search));
+        }
+
+        var recipes = await query.ToListAsync();
+
+        return recipes.Select(RecipeMapper.ToDto).ToList();
     }
 
     public async Task<RecipeDto?> GetRecipeByIdAsync(int id)
