@@ -18,45 +18,101 @@ public class RecipeService : IRecipeService
         _dbContext = dbContext;
     }
 
-    public async Task<List<RecipeDto>> GetRecipesAsync(
-        RecipeQueryDto filter)
+   public async Task<PagedRecipesDto> GetRecipesAsync(
+    RecipeQueryDto filter)
     {
         var query = _dbContext.Recipes
             .Include(r => r.Category)
             .Include(r => r.RecipeIngredients)
             .ThenInclude(ri => ri.Ingredient)
             .AsQueryable();
-
+    
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim().ToLower();
-
+    
             query = query.Where(r =>
                 r.Name.ToLower().Contains(search) ||
                 r.Description.ToLower().Contains(search));
         }
-
+    
         if (filter.CategoryId.HasValue)
         {
             query = query.Where(r =>
                 r.CategoryId == filter.CategoryId.Value);
         }
-
+    
         if (filter.MaxTime.HasValue)
         {
             query = query.Where(r =>
                 r.PreparationTime <= filter.MaxTime.Value);
         }
-
+    
         if (filter.MinServings.HasValue)
         {
             query = query.Where(r =>
                 r.Servings >= filter.MinServings.Value);
         }
-
-        var recipes = await query.ToListAsync();
-
-        return recipes.Select(RecipeMapper.ToDto).ToList();
+    
+        var totalCount = await query.CountAsync();
+    
+        var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+    
+        IOrderedQueryable<Recipe> orderedQuery;
+    
+        switch (sortBy)
+        {
+            case "name":
+                orderedQuery = filter.Descending
+                    ? query.OrderByDescending(r => r.Name)
+                    : query.OrderBy(r => r.Name);
+                break;
+    
+            case "time":
+                orderedQuery = filter.Descending
+                    ? query.OrderByDescending(r => r.PreparationTime)
+                    : query.OrderBy(r => r.PreparationTime);
+                break;
+    
+            case "servings":
+                orderedQuery = filter.Descending
+                    ? query.OrderByDescending(r => r.Servings)
+                    : query.OrderBy(r => r.Servings);
+                break;
+    
+            case "created":
+                orderedQuery = filter.Descending
+                    ? query.OrderByDescending(r => r.CreatedAt)
+                    : query.OrderBy(r => r.CreatedAt);
+                break;
+    
+            default:
+                orderedQuery = query.OrderBy(r => r.Id);
+                break;
+        }
+    
+        orderedQuery = orderedQuery.ThenBy(r => r.Id);
+    
+        var skip = (long)(filter.Page - 1) * filter.PageSize;
+    
+        var recipes = skip >= totalCount
+            ? new List<Recipe>()
+            : await orderedQuery
+                .Skip((int)skip)
+                .Take(filter.PageSize)
+                .ToListAsync();
+    
+        var totalPages = (int)Math.Ceiling(
+            (double)totalCount / filter.PageSize);
+    
+        return new PagedRecipesDto
+        {
+            Items = recipes.Select(RecipeMapper.ToDto).ToList(),
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages
+        };
     }
 
     public async Task<RecipeDto?> GetRecipeByIdAsync(int id)

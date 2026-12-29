@@ -38,6 +38,27 @@ public class RecipesController : ControllerBase
             return BadRequest("Minimalny pocet porcii musi byt vacsi ako 0.");
         }
 
+        var sortBy = filter.SortBy?.Trim().ToLowerInvariant();
+
+        if (!string.IsNullOrWhiteSpace(sortBy) &&
+            sortBy != "name" &&
+            sortBy != "time" &&
+            sortBy != "servings" &&
+            sortBy != "created")
+        {
+            return BadRequest("Neplatny sposob zoradovania.");
+        }
+
+        if (filter.Page <= 0)
+        {
+            return BadRequest("Cislo stranky musi byt vacsie ako 0.");
+        }
+
+        if (filter.PageSize < 1 || filter.PageSize > 100)
+        {
+            return BadRequest("Velkost stranky musi byt od 1 do 100.");
+        }
+
         var recipes = await _recipeService.GetRecipesAsync(filter);
 
         return Ok(recipes);
