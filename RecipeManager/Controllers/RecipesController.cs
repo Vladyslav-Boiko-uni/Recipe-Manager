@@ -18,9 +18,27 @@ public class RecipesController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetRecipes(
-        [FromQuery] string? search = null)
+        [FromQuery] RecipeQueryDto filter)
     {
-        var recipes = await _recipeService.GetRecipesAsync(search);
+        if (filter.CategoryId.HasValue &&
+            filter.CategoryId.Value <= 0)
+        {
+            return BadRequest("ID kategorie musi byt vacsie ako 0.");
+        }
+
+        if (filter.MaxTime.HasValue &&
+            filter.MaxTime.Value <= 0)
+        {
+            return BadRequest("Maximalny cas pripravy musi byt vacsi ako 0.");
+        }
+
+        if (filter.MinServings.HasValue &&
+            filter.MinServings.Value <= 0)
+        {
+            return BadRequest("Minimalny pocet porcii musi byt vacsi ako 0.");
+        }
+
+        var recipes = await _recipeService.GetRecipesAsync(filter);
 
         return Ok(recipes);
     }

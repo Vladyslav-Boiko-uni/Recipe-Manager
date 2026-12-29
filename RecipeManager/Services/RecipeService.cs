@@ -19,7 +19,7 @@ public class RecipeService : IRecipeService
     }
 
     public async Task<List<RecipeDto>> GetRecipesAsync(
-        string? search = null)
+        RecipeQueryDto filter)
     {
         var query = _dbContext.Recipes
             .Include(r => r.Category)
@@ -27,13 +27,31 @@ public class RecipeService : IRecipeService
             .ThenInclude(ri => ri.Ingredient)
             .AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            search = search.Trim().ToLower();
+            var search = filter.Search.Trim().ToLower();
 
             query = query.Where(r =>
                 r.Name.ToLower().Contains(search) ||
                 r.Description.ToLower().Contains(search));
+        }
+
+        if (filter.CategoryId.HasValue)
+        {
+            query = query.Where(r =>
+                r.CategoryId == filter.CategoryId.Value);
+        }
+
+        if (filter.MaxTime.HasValue)
+        {
+            query = query.Where(r =>
+                r.PreparationTime <= filter.MaxTime.Value);
+        }
+
+        if (filter.MinServings.HasValue)
+        {
+            query = query.Where(r =>
+                r.Servings >= filter.MinServings.Value);
         }
 
         var recipes = await query.ToListAsync();

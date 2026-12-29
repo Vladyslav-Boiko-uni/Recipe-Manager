@@ -5,7 +5,7 @@ namespace RecipeManager.Interfaces;
 
 public interface IRecipeService
 {
-    Task<List<RecipeDto>> GetRecipesAsync(string? search = null);
+    Task<List<RecipeDto>> GetRecipesAsync(RecipeQueryDto filter);
 
     Task<RecipeDto?> GetRecipeByIdAsync(int id);
 
