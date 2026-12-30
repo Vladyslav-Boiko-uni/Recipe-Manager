@@ -381,4 +381,17 @@ public class RecipeService : IRecipeService
         return null;
     }
     
+    public async Task<List<RecipeDto>> GetAllRecipesAsync()
+    {
+        var recipes = await _dbContext.Recipes
+            .AsNoTracking()
+            .Include(r => r.Category)
+            .Include(r => r.RecipeIngredients)
+            .ThenInclude(ri => ri.Ingredient)
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+
+        return recipes.Select(RecipeMapper.ToDto).ToList();
+    }
+    
 }

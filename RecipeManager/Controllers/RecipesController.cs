@@ -10,10 +10,14 @@ namespace RecipeManager.Controllers;
 public class RecipesController : ControllerBase
 {
     private readonly IRecipeService _recipeService;
+    private readonly IRecipeExportService _recipeExportService;
 
-    public RecipesController(IRecipeService recipeService)
+    public RecipesController(
+        IRecipeService recipeService,
+        IRecipeExportService recipeExportService)
     {
         _recipeService = recipeService;
+        _recipeExportService = recipeExportService;
     }
 
     [HttpGet]
@@ -141,5 +145,30 @@ public class RecipesController : ControllerBase
         }
 
         return NoContent();
+    }
+    
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportRecipes(
+        [FromQuery] string? format)
+    {
+        if (string.IsNullOrWhiteSpace(format))
+        {
+            return BadRequest("Format exportu je povinny.");
+        }
+
+        var exporter = _recipeExportService.GetExporter(format);
+
+        if (exporter == null)
+        {
+            return BadRequest("Nepodporovany format exportu.");
+        }
+
+        var recipes = await _recipeService.GetAllRecipesAsync();
+
+        var content = exporter.Export(recipes);
+
+        var fileName = $"recipes.{exporter.Format}";
+
+        return File(content, exporter.ContentType, fileName);
     }
 }

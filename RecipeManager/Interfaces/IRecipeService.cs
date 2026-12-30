@@ -17,4 +17,6 @@ public interface IRecipeService
         int id, UpdateRecipeDto dto);
 
     Task<bool> DeleteRecipeAsync(int id);
+    
+    Task<List<RecipeDto>> GetAllRecipesAsync();
 }
