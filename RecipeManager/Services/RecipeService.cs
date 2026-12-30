@@ -18,7 +18,7 @@ public class RecipeService : IRecipeService
         _dbContext = dbContext;
     }
 
-   public async Task<PagedRecipesDto> GetRecipesAsync(
+   public async Task<PagedResult<RecipeDto>> GetRecipesAsync(
     RecipeQueryDto filter)
     {
         var query = _dbContext.Recipes
@@ -105,7 +105,7 @@ public class RecipeService : IRecipeService
         var totalPages = (int)Math.Ceiling(
             (double)totalCount / filter.PageSize);
     
-        return new PagedRecipesDto
+        return new PagedResult<RecipeDto>
         {
             Items = recipes.Select(RecipeMapper.ToDto).ToList(),
             Page = filter.Page,
@@ -131,7 +131,7 @@ public class RecipeService : IRecipeService
         return RecipeMapper.ToDto(recipe);
     }
 
-    public async Task<RecipeWriteResult> CreateRecipeAsync(
+    public async Task<OperationResult<RecipeWriteStatus, RecipeDto>> CreateRecipeAsync(
         CreateRecipeDto dto)
     {
         var validationResult = await ValidateRecipeAsync(
@@ -171,16 +171,16 @@ public class RecipeService : IRecipeService
                 "Vytvoreny recept sa nepodarilo nacitat.");
         }
 
-        return new RecipeWriteResult
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
         {
             Status = RecipeWriteStatus.Success,
-            Recipe = createdRecipe,
+            Data = createdRecipe,
             Message = "Recept bol uspesne vytvoreny."
         };
     }
 
-    public async Task<RecipeWriteResult> UpdateRecipeAsync(
-    int id, UpdateRecipeDto dto)
+    public async Task<OperationResult<RecipeWriteStatus, RecipeDto>> UpdateRecipeAsync(
+        int id, UpdateRecipeDto dto)
     {
     var recipe = await _dbContext.Recipes
         .Include(r => r.RecipeIngredients)
@@ -188,7 +188,7 @@ public class RecipeService : IRecipeService
 
     if (recipe == null)
     {
-        return new RecipeWriteResult
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
         {
             Status = RecipeWriteStatus.NotFound,
             Message = "Recept neexistuje."
@@ -256,10 +256,10 @@ public class RecipeService : IRecipeService
             "Aktualizovany recept sa nepodarilo nacitat.");
     }
 
-    return new RecipeWriteResult
+    return new OperationResult<RecipeWriteStatus, RecipeDto>
     {
         Status = RecipeWriteStatus.Success,
-        Recipe = updatedRecipe,
+        Data = updatedRecipe,
         Message = "Recept bol uspesne aktualizovany."
     };
 }
@@ -280,16 +280,16 @@ public class RecipeService : IRecipeService
         return true;
     }
     
-    private async Task<RecipeWriteResult?> ValidateRecipeAsync(
-    string name,
-    int preparationTime,
-    int servings,
-    int categoryId,
-    List<RecipeIngredientInputDto>? ingredients)
+    private async Task<OperationResult<RecipeWriteStatus, RecipeDto>?> ValidateRecipeAsync(
+        string name,
+        int preparationTime,
+        int servings,
+        int categoryId,
+        List<RecipeIngredientInputDto>? ingredients)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Nazov receptu je povinny."
@@ -298,7 +298,7 @@ public class RecipeService : IRecipeService
     
         if (preparationTime <= 0)
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Cas pripravy musi byt vacsi ako 0."
@@ -307,7 +307,7 @@ public class RecipeService : IRecipeService
     
         if (servings <= 0)
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Pocet porcii musi byt vacsi ako 0."
@@ -316,7 +316,7 @@ public class RecipeService : IRecipeService
     
         if (ingredients == null || ingredients.Count == 0)
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Recept musi obsahovat aspon jednu ingredienciu."
@@ -325,7 +325,7 @@ public class RecipeService : IRecipeService
     
         if (ingredients.Any(i => i == null))
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Zoznam ingrediencii obsahuje neplatnu polozku."
@@ -337,7 +337,7 @@ public class RecipeService : IRecipeService
     
         if (!categoryExists)
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.CategoryNotFound,
                 Message = "Kategoria neexistuje."
@@ -346,7 +346,7 @@ public class RecipeService : IRecipeService
     
         if (ingredients.Any(i => i.Quantity <= 0))
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidQuantity,
                 Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
@@ -359,7 +359,7 @@ public class RecipeService : IRecipeService
     
         if (ingredientIds.Count != ingredientIds.Distinct().Count())
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.DuplicateIngredient,
                 Message = "Recept nesmie obsahovat duplicitne ingrediencie."
@@ -371,7 +371,7 @@ public class RecipeService : IRecipeService
     
         if (existingIngredientsCount != ingredientIds.Count)
         {
-            return new RecipeWriteResult
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.IngredientNotFound,
                 Message = "Jedna alebo viac ingrediencii neexistuje."

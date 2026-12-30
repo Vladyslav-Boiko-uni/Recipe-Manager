@@ -85,11 +85,11 @@ public class RecipesController : ControllerBase
 
         return result.Status switch
         {
-            RecipeWriteStatus.Success when result.Recipe != null =>
+            RecipeWriteStatus.Success when result.Data != null =>
                 CreatedAtAction(
                     nameof(GetRecipeById),
-                    new { id = result.Recipe.Id },
-                    result.Recipe),
+                    new { id = result.Data.Id },
+                    result.Data),
 
             RecipeWriteStatus.NotFound =>
                 NotFound(result.Message),
@@ -113,8 +113,8 @@ public class RecipesController : ControllerBase
 
         return result.Status switch
         {
-            RecipeWriteStatus.Success when result.Recipe != null =>
-                Ok(result.Recipe),
+            RecipeWriteStatus.Success when result.Data != null =>
+                Ok(result.Data),
 
             RecipeWriteStatus.NotFound =>
                 NotFound(result.Message),

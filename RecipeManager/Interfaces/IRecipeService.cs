@@ -1,17 +1,20 @@
 using RecipeManager.DTOs.Recipes;
 using RecipeManager.Results;
+using RecipeManager.Enums;
 
 namespace RecipeManager.Interfaces;
 
 public interface IRecipeService
 {
-    Task<PagedRecipesDto> GetRecipesAsync(RecipeQueryDto filter);
+    Task<PagedResult<RecipeDto>> GetRecipesAsync(RecipeQueryDto filter);
 
     Task<RecipeDto?> GetRecipeByIdAsync(int id);
 
-    Task<RecipeWriteResult> CreateRecipeAsync(CreateRecipeDto dto);
+    Task<OperationResult<RecipeWriteStatus, RecipeDto>> CreateRecipeAsync(
+        CreateRecipeDto dto);
 
-    Task<RecipeWriteResult> UpdateRecipeAsync(int id, UpdateRecipeDto dto);
+    Task<OperationResult<RecipeWriteStatus, RecipeDto>> UpdateRecipeAsync(
+        int id, UpdateRecipeDto dto);
 
     Task<bool> DeleteRecipeAsync(int id);
 }
