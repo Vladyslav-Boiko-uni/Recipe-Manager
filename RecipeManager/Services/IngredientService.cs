@@ -4,6 +4,8 @@ using RecipeManager.Interfaces;
 using RecipeManager.DTOs.Ingredients;
 using RecipeManager.Mappers;
 using RecipeManager.Enums;
+using RecipeManager.Results;
+using RecipeManager.Models;
 
 namespace RecipeManager.Services;
 
@@ -16,15 +18,37 @@ public class IngredientService : IIngredientService
         _dbContext = dbContext;
     }
 
-    public async Task<List<IngredientDto>> GetIngredientsAsync()
+    public async Task<PagedResult<IngredientDto>> GetIngredientsAsync(
+        IngredientQueryDto filter)
     {
-        var ingredients = await _dbContext.Ingredients.ToListAsync();
+        var query = _dbContext.Ingredients
+            .AsNoTracking()
+            .AsQueryable();
 
-        var ingredientDtos = ingredients
-            .Select(IngredientMapper.ToDto)
-            .ToList();
+        var totalCount = await query.CountAsync();
 
-        return ingredientDtos;
+        var orderedQuery = query.OrderBy(i => i.Id);
+
+        var skip = (long)(filter.Page - 1) * filter.PageSize;
+
+        var ingredients = skip >= totalCount
+            ? new List<Ingredient>()
+            : await orderedQuery
+                .Skip((int)skip)
+                .Take(filter.PageSize)
+                .ToListAsync();
+
+        var totalPages = (int)Math.Ceiling(
+            (double)totalCount / filter.PageSize);
+
+        return new PagedResult<IngredientDto>
+        {
+            Items = ingredients.Select(IngredientMapper.ToDto).ToList(),
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages
+        };
     }
 
     public async Task<IngredientDto?> GetIngredientByIdAsync(int id)

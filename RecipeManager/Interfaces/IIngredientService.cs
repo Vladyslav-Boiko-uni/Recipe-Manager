@@ -1,11 +1,13 @@
 using RecipeManager.DTOs.Ingredients;
 using RecipeManager.Enums;
+using RecipeManager.Results;
 
 namespace RecipeManager.Interfaces;
 
 public interface IIngredientService
 {
-    Task<List<IngredientDto>> GetIngredientsAsync();
+    Task<PagedResult<IngredientDto>> GetIngredientsAsync(
+        IngredientQueryDto filter);
 
     Task<IngredientDto?> GetIngredientByIdAsync(int id);
 

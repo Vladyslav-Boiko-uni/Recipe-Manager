@@ -17,9 +17,20 @@ public class IngredientsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetIngredients()
+    public async Task<IActionResult> GetIngredients(
+        [FromQuery] IngredientQueryDto filter)
     {
-        var ingredients = await _ingredientService.GetIngredientsAsync();
+        if (filter.Page <= 0)
+        {
+            return BadRequest("Cislo stranky musi byt vacsie ako 0.");
+        }
+
+        if (filter.PageSize < 1 || filter.PageSize > 100)
+        {
+            return BadRequest("Velkost stranky musi byt od 1 do 100.");
+        }
+
+        var ingredients = await _ingredientService.GetIngredientsAsync(filter);
 
         return Ok(ingredients);
     }
