@@ -34,9 +34,22 @@ public class RecipeService : IRecipeService
 
             query = query.Where(r =>
                 r.Name.ToLower().Contains(search) ||
-                r.Description.ToLower().Contains(search));
+                r.Description.ToLower().Contains(search) ||
+                r.RecipeIngredients.Any(ri =>
+                    ri.Ingredient != null &&
+                    ri.Ingredient.Name.ToLower().Contains(search)));
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Ingredient))
+        {
+            var ingredient = filter.Ingredient.Trim().ToLower();
+
+            query = query.Where(r =>
+                r.RecipeIngredients.Any(ri =>
+                    ri.Ingredient != null &&
+                    ri.Ingredient.Name.ToLower().Contains(ingredient)));
+        }
+        
         if (filter.CategoryId.HasValue)
         {
             query = query.Where(r =>
@@ -277,6 +290,85 @@ public class RecipeService : IRecipeService
             Status = RecipeWriteStatus.Success,
             Data = updatedRecipe,
             Message = "Recept bol uspesne aktualizovany."
+        };
+    }
+    
+    public async Task<OperationResult<RecipeWriteStatus, RecipeDto>> AddIngredientAsync(
+    int id,
+    RecipeIngredientInputDto dto,
+    CancellationToken cancellationToken)
+    {
+        var recipe = await _dbContext.Recipes
+            .Include(r => r.RecipeIngredients)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    
+        if (recipe == null)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.NotFound,
+                Message = "Recept neexistuje."
+            };
+        }
+    
+        if (dto.Quantity <= 0)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidQuantity,
+                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
+            };
+        }
+    
+        var ingredientExists = await _dbContext.Ingredients
+            .AnyAsync(i => i.Id == dto.IngredientId, cancellationToken);
+    
+        if (!ingredientExists)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.IngredientNotFound,
+                Message = "Ingrediencia neexistuje."
+            };
+        }
+    
+        var ingredientAlreadyExists = recipe.RecipeIngredients
+            .Any(ri => ri.IngredientId == dto.IngredientId);
+    
+        if (ingredientAlreadyExists)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.DuplicateIngredient,
+                Message = "Recept uz obsahuje tuto ingredienciu."
+            };
+        }
+    
+        var recipeIngredient = new RecipeIngredient
+        {
+            RecipeId = recipe.Id,
+            IngredientId = dto.IngredientId,
+            Quantity = dto.Quantity
+        };
+    
+        recipe.RecipeIngredients.Add(recipeIngredient);
+    
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    
+        var updatedRecipe = await GetRecipeByIdAsync(
+            recipe.Id, cancellationToken);
+    
+        if (updatedRecipe == null)
+        {
+            throw new InvalidOperationException(
+                "Aktualizovany recept sa nepodarilo nacitat.");
+        }
+    
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.Success,
+            Data = updatedRecipe,
+            Message = "Ingrediencia bola uspesne pridana do receptu."
         };
     }
 

@@ -24,7 +24,12 @@ public interface IRecipeService
             int id,
             UpdateRecipeDto dto,
             CancellationToken cancellationToken);
-
+    
+    Task<OperationResult<RecipeWriteStatus, RecipeDto>> AddIngredientAsync(
+        int id,
+        RecipeIngredientInputDto dto,
+        CancellationToken cancellationToken);
+    
     Task<bool> DeleteRecipeAsync(
         int id,
         CancellationToken cancellationToken);

@@ -143,6 +143,34 @@ public class RecipesController : ControllerBase
             _ => StatusCode(500, "Nastala neocekavana chyba.")
         };
     }
+    
+    [HttpPost("{id:int}/ingredients")]
+    public async Task<IActionResult> AddIngredient(
+        int id,
+        RecipeIngredientInputDto dto,
+        CancellationToken cancellationToken)
+    {
+        var result = await _recipeService.AddIngredientAsync(
+            id, dto, cancellationToken);
+
+        return result.Status switch
+        {
+            RecipeWriteStatus.Success when result.Data != null
+                => Ok(result.Data),
+
+            RecipeWriteStatus.NotFound or
+                RecipeWriteStatus.IngredientNotFound
+                => NotFound(result.Message),
+
+            RecipeWriteStatus.InvalidQuantity
+                => BadRequest(result.Message),
+
+            RecipeWriteStatus.DuplicateIngredient
+                => Conflict(result.Message),
+
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
+    }
 
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteRecipe(
