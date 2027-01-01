@@ -11,8 +11,12 @@ public class CsvRecipeExporter : IRecipeExporter
 
     public string ContentType => "text/csv";
 
-    public byte[] Export(IEnumerable<RecipeDto> recipes)
+    public byte[] Export(
+        IEnumerable<RecipeDto> recipes,
+        CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var builder = new StringBuilder();
 
         builder.AppendLine(
@@ -20,6 +24,8 @@ public class CsvRecipeExporter : IRecipeExporter
 
         foreach (var recipe in recipes)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            
             var ingredients = string.Join("; ",
                 recipe.Ingredients.Select(i =>
                     $"{i.Name} {i.Quantity.ToString(CultureInfo.InvariantCulture)} {i.Unit}"));
@@ -38,7 +44,14 @@ public class CsvRecipeExporter : IRecipeExporter
             builder.AppendLine(row);
         }
 
-        return Encoding.UTF8.GetBytes(builder.ToString());
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var content = Encoding.UTF8.GetBytes(
+            builder.ToString());
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return content;
     }
     
     private string EscapeCsv(string value)

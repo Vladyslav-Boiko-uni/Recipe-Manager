@@ -19,13 +19,14 @@ public class IngredientService : IIngredientService
     }
 
     public async Task<PagedResult<IngredientDto>> GetIngredientsAsync(
-        IngredientQueryDto filter)
+        IngredientQueryDto filter,
+        CancellationToken cancellationToken)
     {
         var query = _dbContext.Ingredients
             .AsNoTracking()
             .AsQueryable();
 
-        var totalCount = await query.CountAsync();
+        var totalCount = await query.CountAsync(cancellationToken);
 
         var orderedQuery = query.OrderBy(i => i.Id);
 
@@ -36,14 +37,17 @@ public class IngredientService : IIngredientService
             : await orderedQuery
                 .Skip((int)skip)
                 .Take(filter.PageSize)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
         var totalPages = (int)Math.Ceiling(
             (double)totalCount / filter.PageSize);
 
         return new PagedResult<IngredientDto>
         {
-            Items = ingredients.Select(IngredientMapper.ToDto).ToList(),
+            Items = ingredients
+                .Select(IngredientMapper.ToDto)
+                .ToList(),
+
             Page = filter.Page,
             PageSize = filter.PageSize,
             TotalCount = totalCount,
@@ -51,9 +55,12 @@ public class IngredientService : IIngredientService
         };
     }
 
-    public async Task<IngredientDto?> GetIngredientByIdAsync(int id)
+    public async Task<IngredientDto?> GetIngredientByIdAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var ingredient = await _dbContext.Ingredients.FindAsync(id);
+        var ingredient = await _dbContext.Ingredients
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (ingredient == null)
         {
@@ -64,21 +71,25 @@ public class IngredientService : IIngredientService
     }
 
     public async Task<IngredientDto> CreateIngredientAsync(
-        CreateIngredientDto dto)
+        CreateIngredientDto dto,
+        CancellationToken cancellationToken)
     {
         var ingredient = IngredientMapper.ToModel(dto);
 
         _dbContext.Ingredients.Add(ingredient);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return IngredientMapper.ToDto(ingredient);
     }
 
     public async Task<IngredientDto?> UpdateIngredientAsync(
-        int id, UpdateIngredientDto dto)
+        int id,
+        UpdateIngredientDto dto,
+        CancellationToken cancellationToken)
     {
-        var ingredient = await _dbContext.Ingredients.FindAsync(id);
+        var ingredient = await _dbContext.Ingredients
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (ingredient == null)
         {
@@ -87,31 +98,34 @@ public class IngredientService : IIngredientService
 
         IngredientMapper.UpdateModel(ingredient, dto);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return IngredientMapper.ToDto(ingredient);
     }
 
-    public async Task<DeleteIngredientResult> DeleteIngredientAsync(int id)
+    public async Task<DeleteIngredientResult> DeleteIngredientAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var ingredient = await _dbContext.Ingredients.FindAsync(id);
+        var ingredient = await _dbContext.Ingredients
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (ingredient == null)
         {
             return DeleteIngredientResult.NotFound;
         }
 
-        var usedInRecipes = await _dbContext.RecipeIngredients
-            .AnyAsync(ri => ri.IngredientId == id);
+        var isUsed = await _dbContext.RecipeIngredients
+            .AnyAsync(ri => ri.IngredientId == id, cancellationToken);
 
-        if (usedInRecipes)
+        if (isUsed)
         {
             return DeleteIngredientResult.UsedInRecipes;
         }
 
         _dbContext.Ingredients.Remove(ingredient);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return DeleteIngredientResult.Deleted;
     }

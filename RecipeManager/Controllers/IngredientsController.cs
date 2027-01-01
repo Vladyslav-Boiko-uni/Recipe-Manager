@@ -18,27 +18,34 @@ public class IngredientsController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetIngredients(
-        [FromQuery] IngredientQueryDto filter)
+        [FromQuery] IngredientQueryDto filter,
+        CancellationToken cancellationToken)
     {
         if (filter.Page <= 0)
         {
-            return BadRequest("Cislo stranky musi byt vacsie ako 0.");
+            return BadRequest(
+                "Cislo stranky musi byt vacsie ako 0.");
         }
 
         if (filter.PageSize < 1 || filter.PageSize > 100)
         {
-            return BadRequest("Velkost stranky musi byt od 1 do 100.");
+            return BadRequest(
+                "Velkost stranky musi byt od 1 do 100.");
         }
 
-        var ingredients = await _ingredientService.GetIngredientsAsync(filter);
+        var ingredients = await _ingredientService
+            .GetIngredientsAsync(filter, cancellationToken);
 
         return Ok(ingredients);
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetIngredientById(int id)
+    public async Task<IActionResult> GetIngredientById(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var ingredient = await _ingredientService.GetIngredientByIdAsync(id);
+        var ingredient = await _ingredientService
+            .GetIngredientByIdAsync(id, cancellationToken);
 
         if (ingredient == null)
         {
@@ -50,7 +57,8 @@ public class IngredientsController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> CreateIngredient(
-        CreateIngredientDto dto)
+        CreateIngredientDto dto,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
@@ -63,7 +71,7 @@ public class IngredientsController : ControllerBase
         }
 
         var createdIngredient = await _ingredientService
-            .CreateIngredientAsync(dto);
+            .CreateIngredientAsync(dto, cancellationToken);
 
         return Created(
             $"/api/ingredients/{createdIngredient.Id}",
@@ -72,7 +80,9 @@ public class IngredientsController : ControllerBase
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateIngredient(
-        int id, UpdateIngredientDto dto)
+        int id,
+        UpdateIngredientDto dto,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
@@ -84,29 +94,36 @@ public class IngredientsController : ControllerBase
             return BadRequest("Jednotka ingrediencie je povinna.");
         }
 
-        var ingredient = await _ingredientService
-            .UpdateIngredientAsync(id, dto);
+        var updatedIngredient = await _ingredientService
+            .UpdateIngredientAsync(id, dto, cancellationToken);
 
-        if (ingredient == null)
+        if (updatedIngredient == null)
         {
             return NotFound("Ingrediencia neexistuje.");
         }
 
-        return Ok(ingredient);
+        return Ok(updatedIngredient);
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteIngredient(int id)
+    public async Task<IActionResult> DeleteIngredient(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var result = await _ingredientService.DeleteIngredientAsync(id);
+        var result = await _ingredientService
+            .DeleteIngredientAsync(id, cancellationToken);
 
         return result switch
         {
-            DeleteIngredientResult.Deleted => NoContent(),
+            DeleteIngredientResult.Deleted =>
+                NoContent(),
+
             DeleteIngredientResult.NotFound =>
                 NotFound("Ingrediencia neexistuje."),
+
             DeleteIngredientResult.UsedInRecipes =>
                 Conflict("Ingrediencia sa pouziva v receptoch."),
+
             _ => StatusCode(500, "Nastala neocekavana chyba.")
         };
     }

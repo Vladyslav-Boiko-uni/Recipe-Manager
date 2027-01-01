@@ -22,7 +22,8 @@ public class RecipesController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetRecipes(
-        [FromQuery] RecipeQueryDto filter)
+        [FromQuery] RecipeQueryDto filter,
+        CancellationToken cancellationToken)
     {
         if (filter.CategoryId.HasValue &&
             filter.CategoryId.Value <= 0)
@@ -63,15 +64,19 @@ public class RecipesController : ControllerBase
             return BadRequest("Velkost stranky musi byt od 1 do 100.");
         }
 
-        var recipes = await _recipeService.GetRecipesAsync(filter);
+        var recipes = await _recipeService
+            .GetRecipesAsync(filter, cancellationToken);
 
         return Ok(recipes);
     }
 
     [HttpGet("{id:int}")]
-    public async Task<IActionResult> GetRecipeById(int id)
+    public async Task<IActionResult> GetRecipeById(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var recipe = await _recipeService.GetRecipeByIdAsync(id);
+        var recipe = await _recipeService
+            .GetRecipeByIdAsync(id, cancellationToken);
 
         if (recipe == null)
         {
@@ -83,9 +88,11 @@ public class RecipesController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> CreateRecipe(
-        CreateRecipeDto dto)
+        CreateRecipeDto dto,
+        CancellationToken cancellationToken)
     {
-        var result = await _recipeService.CreateRecipeAsync(dto);
+        var result = await _recipeService
+            .CreateRecipeAsync(dto, cancellationToken);
 
         return result.Status switch
         {
@@ -111,9 +118,12 @@ public class RecipesController : ControllerBase
 
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateRecipe(
-        int id, UpdateRecipeDto dto)
+        int id,
+        UpdateRecipeDto dto,
+        CancellationToken cancellationToken)
     {
-        var result = await _recipeService.UpdateRecipeAsync(id, dto);
+        var result = await _recipeService
+            .UpdateRecipeAsync(id, dto, cancellationToken);
 
         return result.Status switch
         {
@@ -135,9 +145,12 @@ public class RecipesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteRecipe(int id)
+    public async Task<IActionResult> DeleteRecipe(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var deleted = await _recipeService.DeleteRecipeAsync(id);
+        var deleted = await _recipeService.DeleteRecipeAsync(
+            id, cancellationToken);
 
         if (!deleted)
         {
@@ -149,7 +162,8 @@ public class RecipesController : ControllerBase
     
     [HttpGet("export")]
     public async Task<IActionResult> ExportRecipes(
-        [FromQuery] string? format)
+        [FromQuery] string? format,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(format))
         {
@@ -163,9 +177,10 @@ public class RecipesController : ControllerBase
             return BadRequest("Nepodporovany format exportu.");
         }
 
-        var recipes = await _recipeService.GetAllRecipesAsync();
+        var recipes = await _recipeService
+            .GetAllRecipesAsync(cancellationToken);
 
-        var content = exporter.Export(recipes);
+        var content = exporter.Export(recipes, cancellationToken);
 
         var fileName = $"recipes.{exporter.Format}";
 

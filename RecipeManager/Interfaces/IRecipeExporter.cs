@@ -8,5 +8,7 @@ public interface IRecipeExporter
 
     string ContentType { get; }
 
-    byte[] Export(IEnumerable<RecipeDto> recipes);
+    byte[] Export(
+        IEnumerable<RecipeDto> recipes,
+        CancellationToken cancellationToken);
 }

@@ -5,15 +5,23 @@ namespace RecipeManager.Interfaces;
 
 public interface ICategoryService
 {
-    Task<List<CategoryDto>> GetCategoriesAsync();
+    Task<List<CategoryDto>> GetCategoriesAsync(
+        CancellationToken cancellationToken);
 
-    Task<CategoryDto?> GetCategoryByIdAsync(int id);
+    Task<CategoryDto?> GetCategoryByIdAsync(
+        int id,
+        CancellationToken cancellationToken);
 
     Task<CategoryDto> CreateCategoryAsync(
-        CreateCategoryDto dto);
+        CreateCategoryDto dto,
+        CancellationToken cancellationToken);
 
     Task<CategoryDto?> UpdateCategoryAsync(
-        int id, UpdateCategoryDto dto);
+        int id,
+        UpdateCategoryDto dto,
+        CancellationToken cancellationToken);
 
-    Task<DeleteCategoryResult> DeleteCategoryAsync(int id);
+    Task<DeleteCategoryResult> DeleteCategoryAsync(
+        int id,
+        CancellationToken cancellationToken);
 }

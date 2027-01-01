@@ -10,14 +10,23 @@ public class JsonRecipeExporter : IRecipeExporter
 
     public string ContentType => "application/json";
 
-    public byte[] Export(IEnumerable<RecipeDto> recipes)
+    public byte[] Export(
+        IEnumerable<RecipeDto> recipes,
+        CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var options = new JsonSerializerOptions
         {
             WriteIndented = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
-        return JsonSerializer.SerializeToUtf8Bytes(recipes, options);
+        var content = JsonSerializer.SerializeToUtf8Bytes(
+            recipes, options);
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return content;
     }
 }

@@ -7,15 +7,23 @@ namespace RecipeManager.Interfaces;
 public interface IIngredientService
 {
     Task<PagedResult<IngredientDto>> GetIngredientsAsync(
-        IngredientQueryDto filter);
+        IngredientQueryDto filter,
+        CancellationToken cancellationToken);
 
-    Task<IngredientDto?> GetIngredientByIdAsync(int id);
+    Task<IngredientDto?> GetIngredientByIdAsync(
+        int id,
+        CancellationToken cancellationToken);
 
     Task<IngredientDto> CreateIngredientAsync(
-        CreateIngredientDto dto);
+        CreateIngredientDto dto,
+        CancellationToken cancellationToken);
 
     Task<IngredientDto?> UpdateIngredientAsync(
-        int id, UpdateIngredientDto dto);
+        int id,
+        UpdateIngredientDto dto,
+        CancellationToken cancellationToken);
 
-    Task<DeleteIngredientResult> DeleteIngredientAsync(int id);
+    Task<DeleteIngredientResult> DeleteIngredientAsync(
+        int id,
+        CancellationToken cancellationToken);
 }

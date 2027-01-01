@@ -16,20 +16,23 @@ public class CategoryService : ICategoryService
         _dbContext = dbContext;
     }
 
-    public async Task<List<CategoryDto>> GetCategoriesAsync()
+    public async Task<List<CategoryDto>> GetCategoriesAsync(
+        CancellationToken cancellationToken)
     {
-        var categories = await _dbContext.Categories.ToListAsync();
+        var categories = await _dbContext.Categories
+            .ToListAsync(cancellationToken);
 
-        var categoryDtos = categories
+        return categories
             .Select(CategoryMapper.ToDto)
             .ToList();
-
-        return categoryDtos;
     }
 
-    public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
+    public async Task<CategoryDto?> GetCategoryByIdAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var category = await _dbContext.Categories.FindAsync(id);
+        var category = await _dbContext.Categories
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (category == null)
         {
@@ -40,21 +43,25 @@ public class CategoryService : ICategoryService
     }
 
     public async Task<CategoryDto> CreateCategoryAsync(
-        CreateCategoryDto dto)
+        CreateCategoryDto dto,
+        CancellationToken cancellationToken)
     {
         var category = CategoryMapper.ToModel(dto);
 
         _dbContext.Categories.Add(category);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return CategoryMapper.ToDto(category);
     }
     
     public async Task<CategoryDto?> UpdateCategoryAsync(
-        int id, UpdateCategoryDto dto)
+        int id,
+        UpdateCategoryDto dto,
+        CancellationToken cancellationToken)
     {
-        var category = await _dbContext.Categories.FindAsync(id);
+        var category = await _dbContext.Categories
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (category == null)
         {
@@ -63,14 +70,17 @@ public class CategoryService : ICategoryService
 
         CategoryMapper.UpdateModel(category, dto);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return CategoryMapper.ToDto(category);
     }
     
-    public async Task<DeleteCategoryResult> DeleteCategoryAsync(int id)
+    public async Task<DeleteCategoryResult> DeleteCategoryAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        var category = await _dbContext.Categories.FindAsync(id);
+        var category = await _dbContext.Categories
+            .FindAsync(new object[] { id }, cancellationToken);
 
         if (category == null)
         {
@@ -78,7 +88,7 @@ public class CategoryService : ICategoryService
         }
 
         var hasRecipes = await _dbContext.Recipes
-            .AnyAsync(r => r.CategoryId == id);
+            .AnyAsync(r => r.CategoryId == id, cancellationToken);
 
         if (hasRecipes)
         {
@@ -87,7 +97,7 @@ public class CategoryService : ICategoryService
 
         _dbContext.Categories.Remove(category);
 
-        await _dbContext.SaveChangesAsync();
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return DeleteCategoryResult.Deleted;
     }
