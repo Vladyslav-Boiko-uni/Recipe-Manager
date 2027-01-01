@@ -142,6 +142,7 @@ public class RecipeService : IRecipeService
     {
         var validationResult = await ValidateRecipeAsync(
             dto.Name,
+            dto.Instructions,
             dto.PreparationTime,
             dto.Servings,
             dto.CategoryId,
@@ -209,6 +210,7 @@ public class RecipeService : IRecipeService
 
         var validationResult = await ValidateRecipeAsync(
             dto.Name,
+            dto.Instructions,
             dto.PreparationTime,
             dto.Servings,
             dto.CategoryId,
@@ -300,6 +302,7 @@ public class RecipeService : IRecipeService
     private async Task<OperationResult<RecipeWriteStatus, RecipeDto>?>
         ValidateRecipeAsync(
             string name,
+            string instructions,
             int preparationTime,
             int servings,
             int categoryId,
@@ -312,6 +315,15 @@ public class RecipeService : IRecipeService
             {
                 Status = RecipeWriteStatus.InvalidData,
                 Message = "Nazov receptu je povinny."
+            };
+        }
+        
+        if (string.IsNullOrWhiteSpace(instructions))
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Postup pripravy je povinny."
             };
         }
 

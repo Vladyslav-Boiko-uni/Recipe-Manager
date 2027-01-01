@@ -19,8 +19,7 @@ public class CsvRecipeExporter : IRecipeExporter
 
         var builder = new StringBuilder();
 
-        builder.AppendLine(
-            "Id,Name,Description,PreparationTime,Servings,CreatedAt,CategoryId,CategoryName,Ingredients");
+        builder.AppendLine("Id,Name,Description,Instructions,PreparationTime,Servings,CreatedAt,CategoryId,CategoryName,Ingredients");
 
         foreach (var recipe in recipes)
         {
@@ -34,6 +33,7 @@ public class CsvRecipeExporter : IRecipeExporter
                 recipe.Id.ToString(CultureInfo.InvariantCulture),
                 EscapeCsv(recipe.Name),
                 EscapeCsv(recipe.Description),
+                EscapeCsv(recipe.Instructions),
                 recipe.PreparationTime.ToString(CultureInfo.InvariantCulture),
                 recipe.Servings.ToString(CultureInfo.InvariantCulture),
                 EscapeCsv(recipe.CreatedAt.ToString("O", CultureInfo.InvariantCulture)),
