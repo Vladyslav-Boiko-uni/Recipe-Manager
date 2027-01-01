@@ -6,6 +6,7 @@ using RecipeManager.Mappers;
 using RecipeManager.Results;
 using RecipeManager.Enums;
 using RecipeManager.Models;
+using RecipeManager.Helpers;
 
 namespace RecipeManager.Services;
 
@@ -147,6 +148,191 @@ public class RecipeService : IRecipeService
 
         return RecipeMapper.ToDto(recipe);
     }
+    
+    public async Task<OperationResult<RecipeWriteStatus, RecipeDto>>
+        GetScaledRecipeAsync(
+            int id,
+            int servings,
+            CancellationToken cancellationToken)
+    {
+        if (servings <= 0)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Pocet porcii musi byt vacsi ako 0."
+            };
+        }
+
+        var recipe = await GetRecipeByIdAsync(id, cancellationToken);
+
+        if (recipe == null)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.NotFound,
+                Message = "Recept neexistuje."
+            };
+        }
+        
+        if (recipe.Servings == servings)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.Success,
+                Data = recipe,
+                Message = "Pocet porcii zostal nezmeneny."
+            };
+        }
+
+        try
+        {
+            decimal factor = IngredientScaler.CalculateFactor(
+                recipe.Servings, servings);
+
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                ingredient.Quantity = IngredientScaler.ScaleQuantity(
+                    ingredient.Quantity, factor);
+            }
+
+            recipe.Servings = servings;
+
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.Success,
+                Data = recipe,
+                Message = "Recept bol uspesne prepocitany."
+            };
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = ex.Message
+            };
+        }
+        catch (InvalidOperationException ex)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = ex.Message
+            };
+        }
+        catch (OverflowException)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Prepocitane mnozstvo je prilis velke."
+            };
+        }
+    }
+    
+    public async Task<OperationResult<RecipeWriteStatus, RecipeDto>>
+    UpdateRecipeServingsAsync(
+        int id,
+        UpdateRecipeServingsDto dto,
+        CancellationToken cancellationToken)
+{
+    if (dto.Servings <= 0)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.InvalidData,
+            Message = "Pocet porcii musi byt vacsi ako 0."
+        };
+    }
+
+    var recipe = await _dbContext.Recipes
+        .Include(r => r.Category)
+        .Include(r => r.RecipeIngredients)
+        .ThenInclude(ri => ri.Ingredient)
+        .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    if (recipe == null)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.NotFound,
+            Message = "Recept neexistuje."
+        };
+    }
+
+    if (recipe.Servings == dto.Servings)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.Success,
+            Data = RecipeMapper.ToDto(recipe),
+            Message = "Pocet porcii zostal nezmeneny."
+        };
+    }
+
+    var scaledQuantities = new Dictionary<int, decimal>();
+    
+
+    try
+    {
+        decimal factor = IngredientScaler.CalculateFactor(
+            recipe.Servings, dto.Servings);
+
+        foreach (var ingredient in recipe.RecipeIngredients)
+        {
+            decimal newQuantity = IngredientScaler.ScaleQuantity(
+                ingredient.Quantity, factor);
+
+            scaledQuantities.Add(
+                ingredient.IngredientId, newQuantity);
+        }
+    }
+    catch (ArgumentOutOfRangeException ex)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.InvalidData,
+            Message = ex.Message
+        };
+    }
+    catch (InvalidOperationException ex)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.InvalidData,
+            Message = ex.Message
+        };
+    }
+    catch (OverflowException)
+    {
+        return new OperationResult<RecipeWriteStatus, RecipeDto>
+        {
+            Status = RecipeWriteStatus.InvalidData,
+            Message = "Prepocitane mnozstvo je prilis velke."
+        };
+    }
+    
+
+    cancellationToken.ThrowIfCancellationRequested();
+
+    foreach (var ingredient in recipe.RecipeIngredients)
+    {
+        ingredient.Quantity =
+            scaledQuantities[ingredient.IngredientId];
+    }
+
+    recipe.Servings = dto.Servings;
+
+    await _dbContext.SaveChangesAsync(cancellationToken);
+
+    return new OperationResult<RecipeWriteStatus, RecipeDto>
+    {
+        Status = RecipeWriteStatus.Success,
+        Data = RecipeMapper.ToDto(recipe),
+        Message = "Pocet porcii bol uspesne aktualizovany."
+    };
+}
 
     public async Task<OperationResult<RecipeWriteStatus, RecipeDto>>
         CreateRecipeAsync(
@@ -218,6 +404,15 @@ public class RecipeService : IRecipeService
             {
                 Status = RecipeWriteStatus.NotFound,
                 Message = "Recept neexistuje."
+            };
+        }
+        
+        if (recipe.Servings != dto.Servings)
+        {
+            return new OperationResult<RecipeWriteStatus, RecipeDto>
+            {
+                Status = RecipeWriteStatus.InvalidData,
+                Message = "Pocet porcii je mozne zmenit iba prostrednictvom PATCH endpointu /api/recipes/{id}/servings."
             };
         }
 
@@ -311,12 +506,12 @@ public class RecipeService : IRecipeService
             };
         }
     
-        if (dto.Quantity <= 0)
+        if (!IngredientQuantityValidator.IsValid(dto.Quantity))
         {
             return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidQuantity,
-                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
+                Message = "Mnozstvo ingrediencie musi byt od 0.01 do 99999999.99 a moze mat najviac dve desatinne miesta."
             };
         }
     
@@ -467,12 +662,13 @@ public class RecipeService : IRecipeService
             };
         }
 
-        if (ingredients.Any(i => i.Quantity <= 0))
+        if (ingredients.Any(i =>
+                !IngredientQuantityValidator.IsValid(i.Quantity)))
         {
             return new OperationResult<RecipeWriteStatus, RecipeDto>
             {
                 Status = RecipeWriteStatus.InvalidQuantity,
-                Message = "Mnozstvo ingrediencie musi byt vacsie ako 0."
+                Message = "Mnozstvo ingrediencie musi byt od 0.01 do 99999999.99 a moze mat najviac dve desatinne miesta."
             };
         }
 

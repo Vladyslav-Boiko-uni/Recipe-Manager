@@ -85,6 +85,54 @@ public class RecipesController : ControllerBase
 
         return Ok(recipe);
     }
+    
+    [HttpGet("{id:int}/scaled")]
+    public async Task<IActionResult> GetScaledRecipe(
+        int id,
+        [FromQuery] int servings,
+        CancellationToken cancellationToken)
+    {
+        var result = await _recipeService.GetScaledRecipeAsync(
+            id, servings, cancellationToken);
+
+        return result.Status switch
+        {
+            RecipeWriteStatus.Success when result.Data != null
+                => Ok(result.Data),
+
+            RecipeWriteStatus.NotFound
+                => NotFound(result.Message),
+
+            RecipeWriteStatus.InvalidData
+                => BadRequest(result.Message),
+
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
+    }
+    
+    [HttpPatch("{id:int}/servings")]
+    public async Task<IActionResult> UpdateRecipeServings(
+        int id,
+        [FromBody] UpdateRecipeServingsDto dto,
+        CancellationToken cancellationToken)
+    {
+        var result = await _recipeService.UpdateRecipeServingsAsync(
+            id, dto, cancellationToken);
+
+        return result.Status switch
+        {
+            RecipeWriteStatus.Success when result.Data != null
+                => Ok(result.Data),
+
+            RecipeWriteStatus.NotFound
+                => NotFound(result.Message),
+
+            RecipeWriteStatus.InvalidData
+                => BadRequest(result.Message),
+
+            _ => StatusCode(500, "Nastala neocekavana chyba.")
+        };
+    }
 
     [HttpPost]
     public async Task<IActionResult> CreateRecipe(

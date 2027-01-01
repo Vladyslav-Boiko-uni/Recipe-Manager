@@ -13,6 +13,17 @@ public interface IRecipeService
     Task<RecipeDto?> GetRecipeByIdAsync(
         int id,
         CancellationToken cancellationToken);
+    
+    Task<OperationResult<RecipeWriteStatus, RecipeDto>> GetScaledRecipeAsync(
+        int id,
+        int servings,
+        CancellationToken cancellationToken);
+    
+    Task<OperationResult<RecipeWriteStatus, RecipeDto>>
+        UpdateRecipeServingsAsync(
+            int id,
+            UpdateRecipeServingsDto dto,
+            CancellationToken cancellationToken);
 
     Task<OperationResult<RecipeWriteStatus, RecipeDto>>
         CreateRecipeAsync(
