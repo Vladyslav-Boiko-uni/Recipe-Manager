@@ -1,11 +1,14 @@
 using RecipeManager.DTOs.Recipes;
 using RecipeManager.Enums;
 using RecipeManager.Results;
+using RecipeManager.Events;
 
 namespace RecipeManager.Interfaces;
 
 public interface IRecipeService
 {
+    event EventHandler<RecipeCreatedEventArgs>? RecipeCreated;
+    
     Task<PagedResult<RecipeDto>> GetRecipesAsync(
         RecipeQueryDto filter,
         CancellationToken cancellationToken);

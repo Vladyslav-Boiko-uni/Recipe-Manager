@@ -3,6 +3,7 @@ using RecipeManager.Data;
 using RecipeManager.Interfaces;
 using RecipeManager.Services;
 using RecipeManager.Exporters;
+using RecipeManager.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,7 +12,22 @@ builder.Services.AddDbContext<RecipeDbContext>(options =>
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IIngredientService, IngredientService>();
-builder.Services.AddScoped<IRecipeService, RecipeService>();
+
+builder.Services.AddScoped<RecipeCreatedHandler>();
+
+builder.Services.AddScoped<IRecipeService>(provider =>
+{
+    var dbContext = provider.GetRequiredService<RecipeDbContext>();
+    var logger = provider.GetRequiredService<ILogger<RecipeService>>();
+    var handler = provider.GetRequiredService<RecipeCreatedHandler>();
+
+    var service = new RecipeService(dbContext, logger);
+
+    service.RecipeCreated += handler.Handle;
+
+    return service;
+});
+
 builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddScoped<IRecipeExporter, JsonRecipeExporter>();

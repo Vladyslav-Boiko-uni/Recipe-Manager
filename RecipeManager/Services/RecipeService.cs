@@ -7,16 +7,23 @@ using RecipeManager.Results;
 using RecipeManager.Enums;
 using RecipeManager.Models;
 using RecipeManager.Helpers;
+using RecipeManager.Events;
 
 namespace RecipeManager.Services;
 
 public class RecipeService : IRecipeService
 {
     private readonly RecipeDbContext _dbContext;
+    private readonly ILogger<RecipeService> _logger;
 
-    public RecipeService(RecipeDbContext dbContext)
+    public event EventHandler<RecipeCreatedEventArgs>? RecipeCreated;
+
+    public RecipeService(
+        RecipeDbContext dbContext,
+        ILogger<RecipeService> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<PagedResult<RecipeDto>> GetRecipesAsync(
@@ -369,6 +376,8 @@ public class RecipeService : IRecipeService
         _dbContext.Recipes.Add(recipe);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+        
+        OnRecipeCreated(recipe);
 
         var createdRecipe = await GetRecipeByIdAsync(
             recipe.Id, cancellationToken);
@@ -585,6 +594,36 @@ public class RecipeService : IRecipeService
 
         return true;
     }
+    
+    private void OnRecipeCreated(Recipe recipe)
+    {
+        var handlers = RecipeCreated;
+
+        if (handlers == null)
+            return;
+
+        var eventArgs = new RecipeCreatedEventArgs(
+            recipe.Id,
+            recipe.Name,
+            recipe.CategoryId,
+            recipe.CreatedAt);
+
+        foreach (EventHandler<RecipeCreatedEventArgs> handler
+                 in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, eventArgs);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "RecipeCreated handler failed for recipe {RecipeId}.",
+                    recipe.Id);
+            }
+        }
+    }
 
     private async Task<OperationResult<RecipeWriteStatus, RecipeDto>?>
         ValidateRecipeAsync(
@@ -715,4 +754,6 @@ public class RecipeService : IRecipeService
 
         return recipes.Select(RecipeMapper.ToDto).ToList();
     }
+    
+    
 }
