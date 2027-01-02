@@ -10,8 +10,9 @@ public class JsonRecipeExporter : IRecipeExporter
 
     public string ContentType => "application/json";
 
-    public byte[] Export(
+    public async Task ExportAsync(
         IEnumerable<RecipeDto> recipes,
+        Stream destination,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -22,11 +23,14 @@ public class JsonRecipeExporter : IRecipeExporter
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
-        var content = JsonSerializer.SerializeToUtf8Bytes(
-            recipes, options);
+        await JsonSerializer.SerializeAsync(
+            destination,
+            recipes,
+            options,
+            cancellationToken);
+
+        await destination.FlushAsync(cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-
-        return content;
     }
 }

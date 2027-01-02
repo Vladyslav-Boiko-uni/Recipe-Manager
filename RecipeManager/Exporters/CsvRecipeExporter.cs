@@ -3,6 +3,7 @@ using System.Globalization;
 using RecipeManager.DTOs.Recipes;
 using RecipeManager.Interfaces;
 
+
 namespace RecipeManager.Exporters;
 
 public class CsvRecipeExporter : IRecipeExporter
@@ -11,47 +12,49 @@ public class CsvRecipeExporter : IRecipeExporter
 
     public string ContentType => "text/csv";
 
-    public byte[] Export(
+    public async Task ExportAsync(
         IEnumerable<RecipeDto> recipes,
+        Stream destination,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var builder = new StringBuilder();
-
-        builder.AppendLine("Id,Name,Description,Instructions,PreparationTime,Servings,CreatedAt,CategoryId,CategoryName,Ingredients");
+        await WriteLineAsync(
+            destination,
+            "Id,Name,Description,Instructions,PreparationTime,Servings,CreatedAt,CategoryId,CategoryName,Ingredients",
+            cancellationToken);
 
         foreach (var recipe in recipes)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            
-            var ingredients = string.Join("; ",
+
+            var ingredients = string.Join(
+                "; ",
                 recipe.Ingredients.Select(i =>
                     $"{i.Name} {i.Quantity.ToString(CultureInfo.InvariantCulture)} {i.Unit}"));
 
-            var row = string.Join(",",
+            var line = string.Join(
+                ",",
                 recipe.Id.ToString(CultureInfo.InvariantCulture),
                 EscapeCsv(recipe.Name),
                 EscapeCsv(recipe.Description),
                 EscapeCsv(recipe.Instructions),
                 recipe.PreparationTime.ToString(CultureInfo.InvariantCulture),
                 recipe.Servings.ToString(CultureInfo.InvariantCulture),
-                EscapeCsv(recipe.CreatedAt.ToString("O", CultureInfo.InvariantCulture)),
+                recipe.CreatedAt.ToString("O", CultureInfo.InvariantCulture),
                 recipe.CategoryId.ToString(CultureInfo.InvariantCulture),
                 EscapeCsv(recipe.CategoryName),
                 EscapeCsv(ingredients));
 
-            builder.AppendLine(row);
+            await WriteLineAsync(
+                destination,
+                line,
+                cancellationToken);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var content = Encoding.UTF8.GetBytes(
-            builder.ToString());
+        await destination.FlushAsync(cancellationToken);
 
         cancellationToken.ThrowIfCancellationRequested();
-
-        return content;
     }
     
     private string EscapeCsv(string value)
@@ -73,5 +76,20 @@ public class CsvRecipeExporter : IRecipeExporter
         value = value.Replace("\"", "\"\"");
 
         return $"\"{value}\"";
+    }
+
+    private static async Task WriteLineAsync(
+        Stream destination,
+        string line,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        byte[] bytes = Encoding.UTF8.GetBytes(
+            line + Environment.NewLine);
+
+        await destination.WriteAsync(
+            bytes.AsMemory(),
+            cancellationToken);
     }
 }

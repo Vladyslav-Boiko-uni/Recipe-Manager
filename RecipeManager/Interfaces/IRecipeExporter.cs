@@ -8,7 +8,8 @@ public interface IRecipeExporter
 
     string ContentType { get; }
 
-    byte[] Export(
+    Task ExportAsync(
         IEnumerable<RecipeDto> recipes,
+        Stream destination,
         CancellationToken cancellationToken);
 }

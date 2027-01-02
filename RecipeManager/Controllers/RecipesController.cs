@@ -243,23 +243,35 @@ public class RecipesController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(format))
         {
-            return BadRequest("Format exportu je povinny.");
+            return BadRequest(
+                "Format exportu je povinny.");
         }
 
         var exporter = _recipeExportService.GetExporter(format);
 
         if (exporter == null)
         {
-            return BadRequest("Nepodporovany format exportu.");
+            return BadRequest(
+                "Nepodporovany format exportu.");
         }
 
-        var recipes = await _recipeService
-            .GetAllRecipesAsync(cancellationToken);
+        var recipes = await _recipeService.GetAllRecipesAsync(
+            cancellationToken);
 
-        var content = exporter.Export(recipes, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var fileName = $"recipes.{exporter.Format}";
 
-        return File(content, exporter.ContentType, fileName);
+        Response.ContentType = exporter.ContentType;
+
+        Response.Headers["Content-Disposition"] =
+            $"attachment; filename=\"{fileName}\"";
+
+        await exporter.ExportAsync(
+            recipes,
+            Response.Body,
+            cancellationToken);
+
+        return new EmptyResult();
     }
 }
